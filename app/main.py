@@ -12,7 +12,7 @@ REGION = os.getenv("AWS_REGION", "us-east-1")
 EMBED_MODEL = os.getenv("EMBED_MODEL_ID", "amazon.titan-embed-text-v2:0")
 CHAT_MODEL = os.environ["CHAT_MODEL_ID"]
 DOCS_DIR = os.getenv("DOCS_DIR", "/app/docs")
-TOP_K = 3
+TOP_K = 5
 
 brt = boto3.client("bedrock-runtime", region_name=REGION)
 index = {"chunks": [], "vectors": None}

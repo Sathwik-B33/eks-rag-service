@@ -1,0 +1,50 @@
+name: build-and-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "docs/**"
+      - "Dockerfile"
+      - "requirements.txt"
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ROLE_ARN: <gha_role_arn from terraform output>
+  ECR_REPO: 261209248142.dkr.ecr.us-east-1.amazonaws.com/rag-service
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set image tag
+        run: echo "TAG=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        run: |
+          docker build -t $ECR_REPO:$TAG .
+          docker push $ECR_REPO:$TAG
+
+      - name: Update gitops repo
+        run: |
+          git clone https://x-access-token:${{ secrets.GITOPS_TOKEN }}@github.com/Sathwik-B33/eks-platform-gitops.git gitops
+          cd gitops
+          sed -i "s|\(image: .*/rag-service:\).*|\1${TAG}|" apps/rag-service/deployment.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "rag-service: deploy ${TAG}"
+          git push
