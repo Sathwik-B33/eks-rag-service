@@ -8,6 +8,7 @@ on:
       - "docs/**"
       - "Dockerfile"
       - "requirements.txt"
+      - ".github/workflows/**"
 
 permissions:
   id-token: write
@@ -15,19 +16,19 @@ permissions:
 
 env:
   AWS_REGION: us-east-1
-  ROLE_ARN: <gha_role_arn from terraform output>
+  ROLE_ARN: arn:aws:iam::261209248142:role/gha-rag-service-push
   ECR_REPO: 261209248142.dkr.ecr.us-east-1.amazonaws.com/rag-service
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set image tag
         run: echo "TAG=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
