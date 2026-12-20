@@ -29,6 +29,19 @@ jobs:
       - name: Set image tag
         run: echo "TAG=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
 
+      - name: Build image
+        run: docker build -t $ECR_REPO:$TAG .
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: ${{ env.ECR_REPO }}:${{ env.TAG }}
+          format: table
+          exit-code: "1"
+          severity: CRITICAL
+          ignore-unfixed: true
+          vuln-type: os,library
+
       - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
@@ -36,10 +49,8 @@ jobs:
 
       - uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push
-        run: |
-          docker build -t $ECR_REPO:$TAG .
-          docker push $ECR_REPO:$TAG
+      - name: Push image
+        run: docker push $ECR_REPO:$TAG
 
       - name: Update gitops repo
         run: |
